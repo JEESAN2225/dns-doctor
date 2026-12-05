@@ -139,7 +139,7 @@ class _TCPServer(socketserver.ThreadingTCPServer):
 
 class FakeDns:
     """Context manager serving one Zone over UDP (and TCP). host/port can be pinned so several
-    servers share a port on different loopback addresses (127.0.0.2, 127.0.0.3, ...)."""
+    servers can be told apart by port. Only 127.0.0.1 exists on every OS, so do not bind other loopback addresses."""
 
     def __init__(self, zone, tcp=True, host="127.0.0.1", port=0):
         self.zone, self.with_tcp, self.host, self.port = zone, tcp, host, port

@@ -29,26 +29,43 @@ def good_zone(**kw):
 
 
 class Servers:
-    """Recursive resolver on 127.0.0.1 plus authoritative servers on 127.0.0.2/.3, one shared port."""
+    """A recursive resolver on 127.0.0.1 plus authoritative servers.
+
+    Only 127.0.0.1 exists on every OS (macOS has no 127.0.0.2), so each authoritative server listens on
+    127.0.0.1 with its own port, and the addresses the zone publishes (127.0.0.2, 127.0.0.3) are routed to
+    those ports by patching dnsclient.split_server."""
+
+    ADDRESSES = ("127.0.0.2", "127.0.0.3")
 
     def __init__(self, resolver_zone, ns1=None, ns2=None, tcp=True):
         self.resolver = FakeDns(resolver_zone)
         self.others = []
         if ns1 is not False:
-            self.others.append(("127.0.0.2", ns1 or resolver_zone, tcp))
+            self.others.append((self.ADDRESSES[0], ns1 or resolver_zone, tcp))
         if ns2 is not False:
-            self.others.append(("127.0.0.3", ns2 or resolver_zone, tcp))
+            self.others.append((self.ADDRESSES[1], ns2 or resolver_zone, tcp))
         self.running = []
+        self.routes = {}
 
     def __enter__(self):
         self.resolver.__enter__()
         self.old_port = dnsclient.PORT
+        self.old_split = dnsclient.split_server
         dnsclient.PORT = self.resolver.port
-        for host, zone, tcp in self.others:
-            self.running.append(FakeDns(zone, tcp=tcp, host=host, port=self.resolver.port).__enter__())
+        for address, zone, tcp in self.others:
+            srv = FakeDns(zone, tcp=tcp).__enter__()
+            self.running.append(srv)
+            self.routes[address] = ("127.0.0.1", srv.port)
+        routes, original = self.routes, self.old_split
+
+        def split(server):
+            return routes.get(server) or original(server)
+
+        dnsclient.split_server = split
         return self
 
     def __exit__(self, *exc):
+        dnsclient.split_server = self.old_split
         for s in self.running:
             s.__exit__(*exc)
         self.resolver.__exit__(*exc)
