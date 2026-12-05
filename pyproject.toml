@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dns-doctor"
+version = "1.0.0"
+description = "Read-only DNS health check: lame delegation, zone version mismatch, SOA timers, TCP 53, MX and SPF sanity, CAA, DNSSEC. No dependencies."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Jeesan Tolentinu" }]
+requires-python = ">=3.8"
+dependencies = []
+keywords = ["dns", "dnssec", "sysadmin", "audit", "mx", "devops"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: System :: Systems Administration",
+]
+
+[project.urls]
+Homepage = "https://github.com/JEESAN2225/dns-doctor"
+Issues = "https://github.com/JEESAN2225/dns-doctor/issues"
+
+[project.scripts]
+dns-doctor = "dnsdoctor.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
